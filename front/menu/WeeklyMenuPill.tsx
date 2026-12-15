@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { DietaryTag, Language, WeeklyDish } from '../../db/types';
+import { CalendarDish, DietaryTag, Language, WeeklyDish } from '../../db/types';
 import { ChevronRight, X } from 'lucide-react';
 import { DietaryIcons } from './DietaryIcons';
 import { ModalDialog } from '../modals/ModalDialog';
@@ -13,6 +13,10 @@ interface WeeklyMenuPillProps {
   onSelectDish: (dish: WeeklyDish) => void;
   overrideDay?: number | null;
   activeDietaryFilter?: DietaryTag | null;
+  /** Semana del calendario de cocina (lunes a domingo). Si viene, manda sobre `dishes`. */
+  calendarWeek?: CalendarDish[] | null;
+  /** Fecha de hoy en Buenos Aires (AAAA-MM-DD), para marcar el día de la semana. */
+  todayIso?: string;
 }
 
 const T = {
@@ -34,6 +38,8 @@ const T = {
   },
   days: { es: 'Lunes a viernes', en: 'Monday to Friday', pt: 'Segunda a sexta' },
   daysShort: { es: 'Lun a vie', en: 'Mon–Fri', pt: 'Seg a sex' },
+  daysCalendar: { es: 'Lunes a domingo', en: 'Monday to Sunday', pt: 'Segunda a domingo' },
+  daysShortCalendar: { es: 'Lun a dom', en: 'Mon–Sun', pt: 'Seg a dom' },
   includes: {
     es: 'Incluye bebida y café a elección',
     en: 'Drink and coffee included',
@@ -56,26 +62,43 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
   onSelectDish,
   overrideDay,
   activeDietaryFilter = null,
+  calendarWeek = null,
+  todayIso,
 }) => {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const titleId = useId();
+
+  // Con calendario de cocina cargado para hoy, la tarjeta muestra la semana real (lun a dom).
+  const calendarToday = calendarWeek?.find((d) => d.isoDate === todayIso);
+  const useCalendar = Boolean(calendarWeek && calendarToday);
+  const list: (WeeklyDish | CalendarDish)[] = useCalendar && calendarWeek ? calendarWeek : dishes;
 
   const calculatedDay =
     overrideDay !== undefined && overrideDay !== null
       ? overrideDay
       : getBuenosAiresNow().weekday;
 
-  const isWeekend = calculatedDay === 0 || calculatedDay === 6;
-  const todayDish = dishes.find((d) => d.dayNumber === calculatedDay) || dishes[0];
+  const isWeekend = !useCalendar && (calculatedDay === 0 || calculatedDay === 6);
+  const todayDish: WeeklyDish | CalendarDish | undefined = useCalendar
+    ? calendarToday
+    : dishes.find((d) => d.dayNumber === calculatedDay) || dishes[0];
   if (!todayDish) return null;
 
+  const todayCal = useCalendar ? (todayDish as CalendarDish) : null;
+  const hasPrice = (d: WeeklyDish | CalendarDish) => d.priceDineIn > 0;
   const lead = isWeekend
     ? T.weekend[currentLang]
     : `${T.today[currentLang]}, ${
         currentLang === 'en'
-          ? todayDish.dayName.en
-          : todayDish.dayName[currentLang].toLocaleLowerCase(currentLang)
+          ? (todayCal ? todayCal.weekdayName : todayDish.dayName).en
+          : (todayCal ? todayCal.weekdayName : todayDish.dayName)[currentLang].toLocaleLowerCase(currentLang)
       }`;
+  const todayNote = todayCal?.note?.[currentLang];
+  const subline = !hasPrice(todayDish)
+    ? todayNote || ''
+    : todayNote
+      ? `${todayNote} · ${T.includes[currentLang]}`
+      : T.includes[currentLang];
 
   const handlePickDish = (dish: WeeklyDish) => {
     setIsSheetOpen(false);
@@ -105,7 +128,7 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
             </span>
           </span>
           <span className="shrink-0 mt-0.5 rounded-full border border-wine/25 bg-white/70 px-2 py-0.5 text-xs font-medium text-wine/90">
-            {T.daysShort[currentLang]}
+            {(useCalendar ? T.daysShortCalendar : T.daysShort)[currentLang]}
           </span>
         </span>
 
@@ -120,14 +143,16 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
             <span className="block font-serif text-[1.15rem] font-semibold leading-tight text-ink mt-1 line-clamp-2">
               {formatDishTitle(todayDish.title[currentLang])}
             </span>
-            <span className="block text-[13px] text-muted leading-tight mt-0.5">{T.includes[currentLang]}</span>
+            <span className="block text-[13px] text-muted leading-tight mt-0.5">{subline}</span>
           </span>
           <span className="shrink-0 flex flex-col items-end justify-between gap-1">
             <span className="flex flex-col items-end">
-              <span className="font-sans text-base font-semibold text-wine tabular leading-tight">
-                {formatArsPrice(todayDish.priceDineIn)}
-              </span>
-              {todayDish.priceTakeAway > 0 && (
+              {hasPrice(todayDish) && (
+                <span className="font-sans text-base font-semibold text-wine tabular leading-tight">
+                  {formatArsPrice(todayDish.priceDineIn)}
+                </span>
+              )}
+              {hasPrice(todayDish) && todayDish.priceTakeAway > 0 && (
                 <span className="text-xs text-muted tabular leading-tight">
                   {T.takeAway[currentLang]} {formatArsPrice(todayDish.priceTakeAway)}
                 </span>
@@ -154,7 +179,7 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
                 {T.title[currentLang]}
               </h2>
               <p className="text-sm text-muted mt-1">
-                {T.days[currentLang]} · {T.includes[currentLang]}
+                {(useCalendar ? T.daysCalendar : T.days)[currentLang]} · {T.includes[currentLang]}
               </p>
               <p className="font-serif italic text-base text-gold-dark mt-0.5">
                 {T.chef[currentLang]}
@@ -172,18 +197,23 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
         </div>
 
         <ul className="overflow-y-auto px-3 py-2">
-          {dishes.map((dish) => {
-            const isToday = !isWeekend && dish.dayNumber === calculatedDay;
+          {list.map((dish) => {
+            const cal = 'isoDate' in dish ? (dish as CalendarDish) : null;
+            const isToday = cal ? cal.isoDate === todayIso : !isWeekend && dish.dayNumber === calculatedDay;
+            const orderable = hasPrice(dish);
+            const note = cal?.note?.[currentLang];
+            const description = dish.description[currentLang];
             const matchesFilter =
               !activeDietaryFilter || Boolean(dish.dietary?.includes(activeDietaryFilter));
             return (
-              <li key={dish.dayNumber}>
+              <li key={cal ? cal.isoDate : dish.dayNumber}>
                 <button
                   type="button"
+                  disabled={!orderable}
                   onClick={() => handlePickDish(dish)}
                   className={`w-full text-left px-3 py-2.5 rounded-xl flex items-start justify-between gap-3 transition-colors ${
-                    isToday ? 'bg-wine/[0.06] ring-1 ring-wine/25' : 'hover:bg-cream'
-                  } ${matchesFilter ? '' : 'opacity-45'}`}
+                    isToday ? 'bg-wine/[0.06] ring-1 ring-wine/25' : orderable ? 'hover:bg-cream' : ''
+                  } ${matchesFilter ? '' : 'opacity-45'} ${orderable ? '' : 'cursor-default'}`}
                 >
                   <span className="min-w-0">
                     <span
@@ -202,18 +232,22 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
                         <DietaryIcons tags={dish.dietary} currentLang={currentLang} plain />
                       )}
                     </span>
-                    <span className="block text-sm text-muted leading-snug mt-0.5 line-clamp-2">
-                      {dish.description[currentLang]}
-                    </span>
+                    {(description || note) && (
+                      <span className="block text-sm text-muted leading-snug mt-0.5 line-clamp-2">
+                        {[note, description].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
                   </span>
-                  <span className="text-right shrink-0 pt-4">
-                    <span className="block text-base font-semibold text-wine tabular">
-                      {T.dineIn[currentLang]} {formatArsPrice(dish.priceDineIn)}
+                  {orderable && (
+                    <span className="text-right shrink-0 pt-4">
+                      <span className="block text-base font-semibold text-wine tabular">
+                        {T.dineIn[currentLang]} {formatArsPrice(dish.priceDineIn)}
+                      </span>
+                      <span className="block text-sm text-muted tabular">
+                        {T.takeAway[currentLang]} {formatArsPrice(dish.priceTakeAway)}
+                      </span>
                     </span>
-                    <span className="block text-sm text-muted tabular">
-                      {T.takeAway[currentLang]} {formatArsPrice(dish.priceTakeAway)}
-                    </span>
-                  </span>
+                  )}
                 </button>
               </li>
             );

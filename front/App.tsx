@@ -9,12 +9,16 @@ import {
 } from '../db/types';
 import { CATEGORIES, INITIAL_MENU_ITEMS } from '../db/menuData';
 import { WEEKLY_MENU_DISHES } from '../db/weeklyMenu';
+import { buildCalendarWeek } from '../db/menuCalendar';
+import { isChristmasSeason } from '../db/seasonal';
+import { getBuenosAiresNow } from './utils/buenosAiresTime';
 import { CURRENT_STATE_VERSION, DEFAULT_STORE_SETTINGS } from '../db/storeSettings';
 import { categorySlug, LANGUAGE_PATHS, languageFromPath } from '../db/urlState';
 import { getFixedUsdPrice } from '../db/fixedPrices';
 import { WheatOff, Leaf, MilkOff, MessageSquare, WifiOff } from 'lucide-react';
 
 import { Header } from './layout/Header';
+import { ChristmasHolly } from './layout/ChristmasDecor';
 import { CategoryNav } from './layout/CategoryNav';
 import { GroupReservationCard } from './layout/GroupReservationCard';
 import { GoogleReviewSection } from './layout/GoogleReviewSection';
@@ -130,6 +134,29 @@ export function App() {
     weeklyOverrideDay,
     storeSettings,
   } = sharedState;
+  // Calendario de cocina: si hoy tiene entrada (y la dueña no fijó un día a mano), el menú
+  // ejecutivo muestra la semana real de lunes a domingo. Los precios salen del menú semanal.
+  const todayIso = getBuenosAiresNow().isoDate;
+  const calendarWeek = useMemo(
+    () =>
+      weeklyOverrideDay !== null
+        ? null
+        : buildCalendarWeek(todayIso, {
+            priceDineIn: weeklyDishes[0]?.priceDineIn ?? 20000,
+            priceTakeAway: weeklyDishes[0]?.priceTakeAway ?? 14000,
+          }),
+    [todayIso, weeklyOverrideDay, weeklyDishes]
+  );
+  const visibleWeekly = calendarWeek ? calendarWeek.filter((d) => d.priceDineIn > 0) : weeklyDishes;
+
+  // Decoración de fiestas: se prende y se apaga sola por fecha (db/seasonal.ts).
+  const isXmas = isChristmasSeason(todayIso);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isXmas) root.dataset.season = 'navidad';
+    else delete root.dataset.season;
+  }, [isXmas]);
+
   // Siempre en el orden que eligió la dueña (campo `order`), en la carta y en los paneles.
   const categories = useMemo(() => [...rawCategories].sort(byOrder), [rawCategories]);
   // Último estado, para calcular cada cambio sin disparar el guardado dentro de setState
@@ -425,9 +452,9 @@ export function App() {
       categoryId: 'weekly',
       name: dish.title,
       description: {
-        es: `${dish.description.es} (Incluye bebida y café a elección)`,
-        en: `${dish.description.en} (Includes choice of drink and coffee)`,
-        pt: `${dish.description.pt} (Inclui bebida e café à escolha)`,
+        es: dish.description.es ? `${dish.description.es} (Incluye bebida y café a elección)` : 'Incluye bebida y café a elección',
+        en: dish.description.en ? `${dish.description.en} (Includes choice of drink and coffee)` : 'Includes choice of drink and coffee',
+        pt: dish.description.pt ? `${dish.description.pt} (Inclui bebida e café à escolha)` : 'Inclui bebida e café à escolha',
       },
       price: dish.priceDineIn,
       available: true,
@@ -578,7 +605,7 @@ export function App() {
         .filter((group) => group.items.length > 0)
     : [];
   const weeklyMatches = isSearching
-    ? weeklyDishes.filter(
+    ? visibleWeekly.filter(
         (dish) =>
           (!activeDietaryFilter || dish.dietary?.includes(activeDietaryFilter)) &&
           matchesSearch(searchQuery, currentLang, dish.title, dish.description, dish.dayName)
@@ -609,6 +636,7 @@ export function App() {
       )}
 
       <Header
+        christmas={isXmas}
         currentLang={currentLang}
         onSelectLang={handleSelectLang}
         onOpenStaffModal={() => {
@@ -620,6 +648,8 @@ export function App() {
 
       <WeeklyMenuPill
         dishes={weeklyDishes}
+        calendarWeek={calendarWeek}
+        todayIso={todayIso}
         overrideDay={weeklyOverrideDay}
         currentLang={currentLang}
         activeDietaryFilter={activeDietaryFilter}
@@ -720,9 +750,12 @@ export function App() {
         ) : (
           <>
           <div className="mb-1">
-            <h2 className="font-serif text-[1.6rem] text-ink font-semibold leading-tight text-balance">
-              {activeCategory.name[currentLang] || activeCategory.name.es}
-            </h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-serif text-[1.6rem] text-ink font-semibold leading-tight text-balance">
+                {activeCategory.name[currentLang] || activeCategory.name.es}
+              </h2>
+              {isXmas && <ChristmasHolly />}
+            </div>
             {(activeCategory.description[currentLang] || activeCategory.description.es) && (
               <p className="font-serif italic text-base text-muted leading-snug mt-0.5">
                 {activeCategory.description[currentLang] || activeCategory.description.es}

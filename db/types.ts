@@ -50,6 +50,21 @@ export interface WeeklyDish {
   allergens?: AllergenTag[];
 }
 
+/** Estado de un día del calendario de cocina (db/menuCalendar.ts). */
+export type CalendarStatus = 'open' | 'lunch_only' | 'closed' | 'tbc';
+
+/**
+ * Plato de un día con fecha concreta. Es un WeeklyDish más la fecha y el estado:
+ * así la tarjeta y la hoja del menú ejecutivo lo muestran igual que a un plato semanal.
+ */
+export interface CalendarDish extends WeeklyDish {
+  isoDate: string;
+  /** Nombre del día sin la fecha ("Martes"); `dayName` lleva "Martes 15". */
+  weekdayName: LocalizedString;
+  status: CalendarStatus;
+  note?: LocalizedString;
+}
+
 export interface StoreSettings {
   whatsappNumber: string;
   wifiSSID: string;

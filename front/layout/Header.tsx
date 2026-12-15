@@ -2,8 +2,11 @@ import React from 'react';
 import { Language } from '../../db/types';
 import { Lock, Wifi } from 'lucide-react';
 import { BUSINESS_INFO } from '../../db/businessInfo';
+import { ChristmasGarland, ChristmasSparkles } from './ChristmasDecor';
 
 interface HeaderProps {
+  /** Decoración de fiestas (guirnalda, bolas y saludo). */
+  christmas?: boolean;
   currentLang: Language;
   onSelectLang: (lang: Language) => void;
   onOpenStaffModal: () => void;
@@ -20,6 +23,12 @@ const SUBTITLE: Record<Language, string> = {
   es: 'Pastelería de autor · Café de especialidad',
   en: 'Signature pastry · Specialty coffee',
   pt: 'Confeitaria autoral · Café especial',
+};
+
+const TAGLINE_XMAS: Record<Language, string> = {
+  es: 'Felices fiestas, este ratito es tuyo',
+  en: 'Happy holidays, this moment is yours',
+  pt: 'Boas festas, este momento é seu',
 };
 
 const TAGLINE: Record<Language, string> = {
@@ -45,6 +54,7 @@ const ArEmblem: React.FC = () => (
 );
 
 export const Header: React.FC<HeaderProps> = ({
+  christmas = false,
   currentLang,
   onSelectLang,
   onOpenStaffModal,
@@ -52,6 +62,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   return (
     <header className="relative w-full">
+      {christmas && <ChristmasGarland />}
       <div className="max-w-xl mx-auto px-2 pt-[max(0.25rem,env(safe-area-inset-top))] flex flex-wrap items-center justify-between text-sm text-muted">
         <div className="flex items-center gap-1">
           <span className="pl-1.5 whitespace-nowrap text-[13px] max-[369px]:hidden">Puerto Madero</span>
@@ -114,7 +125,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      <div className="max-w-xl mx-auto px-5 pt-2 pb-3 text-center">
+      <div className="relative max-w-xl mx-auto px-5 pt-2 pb-3 text-center">
+        {christmas && <ChristmasSparkles />}
         <div className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <ArEmblem />
           <h1 translate="no" className="font-serif text-[min(2.6rem,12vw)] leading-none tracking-[0.2em] text-gold-dark font-normal pl-[0.2em]">
@@ -125,11 +137,15 @@ export const Header: React.FC<HeaderProps> = ({
         <p className="text-sm text-muted mt-1.5 text-balance">{SUBTITLE[currentLang]}</p>
 
         <p className="font-serif italic text-[1.4rem] leading-snug text-ink mt-2 text-balance">
-          {TAGLINE[currentLang]}
-          {'\u00a0'}
-          <span className="not-italic text-gold text-base" aria-hidden="true">
-            ♥
-          </span>
+          {(christmas ? TAGLINE_XMAS : TAGLINE)[currentLang]}
+          {!christmas && (
+            <>
+              {'\u00a0'}
+              <span className="not-italic text-gold text-base" aria-hidden="true">
+                ♥
+              </span>
+            </>
+          )}
         </p>
         <p className="font-serif italic text-[17px] text-gold-dark leading-none mt-0.5">
           Agustina Ramírez

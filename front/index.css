@@ -172,3 +172,19 @@
   height: 1px;
   background: linear-gradient(to right, rgba(166, 124, 63, 0.7), rgba(166, 124, 63, 0.25) 60%, transparent);
 }
+
+/* Fiestas: se activa con data-season="navidad" en <html> (ver db/seasonal.ts). */
+[data-season='navidad'] .weekly-card-head {
+  background-color: #1f5a43;
+  border-bottom-color: rgba(250, 247, 240, 0.2);
+}
+[data-season='navidad'] .weekly-card-head .text-wine {
+  color: #faf7f0;
+}
+[data-season='navidad'] .weekly-card-head .text-gold-dark {
+  color: #e9dcb9;
+}
+[data-season='navidad'] .weekly-card-head > span:last-child {
+  background-color: #faf7f0;
+  border-color: #e9dcb9;
+}
