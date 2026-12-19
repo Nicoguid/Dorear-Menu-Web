@@ -173,6 +173,7 @@ export function App() {
   // Último guardado del personal que falló (se muestra en el panel hasta que uno salga bien).
   const [saveError, setSaveError] = useState<string | null>(null);
   const menuTopRef = useRef<HTMLDivElement>(null);
+  const lastCategoryRef = useRef<string | null>(null);
 
   // ?cat=tortas-y-budines abre directamente esa categoría (links compartidos, Google, IA).
   useEffect(() => {
@@ -193,9 +194,31 @@ export function App() {
     const query = active && active.id !== firstCategoryId ? `?cat=${categorySlug(active)}` : '';
     const next = `${LANGUAGE_PATHS[currentLang]}${query}`;
     if (`${window.location.pathname}${window.location.search}` !== next) {
-      window.history.replaceState(null, '', next + window.location.hash);
+      // Cambiar de categoría agrega una entrada al historial (pushState): Clarity y GA4 lo
+      // ven como una página nueva y el botón "atrás" vuelve a la categoría anterior.
+      // No recarga nada: solo cambia la dirección. Idioma y carga inicial usan replaceState.
+      const categoryChanged = lastCategoryRef.current !== activeCategoryId;
+      if (categoryChanged && lastCategoryRef.current !== null) {
+        window.history.pushState(null, '', next + window.location.hash);
+      } else {
+        window.history.replaceState(null, '', next + window.location.hash);
+      }
     }
+    lastCategoryRef.current = activeCategoryId;
   }, [currentLang, activeCategoryId, categories, currentRole]);
+
+  // Botón "atrás/adelante" del navegador: mostrar la categoría que indica la dirección.
+  useEffect(() => {
+    const onPop = () => {
+      const slug = new URLSearchParams(window.location.search).get('cat');
+      const target = slug
+        ? categories.find((c) => categorySlug(c) === slug)
+        : categories[0];
+      if (target) setActiveCategoryId(target.id);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [categories]);
   const menuBarRef = useRef<HTMLDivElement>(null);
   const menuToolsRef = useRef<HTMLDivElement>(null);
 
