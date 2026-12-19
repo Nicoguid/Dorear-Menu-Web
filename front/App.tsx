@@ -404,6 +404,27 @@ export function App() {
     });
   };
 
+  /**
+   * El orden de las categorías en la carta lo da el campo `order`. Para mover una,
+   * la sacamos de la lista ordenada, la ponemos en su nueva posición y renumeramos
+   * todas (1, 2, 3...), así nunca quedan números repetidos ni huecos.
+   */
+  const handleReorderCategory = (categoryId: string, targetPosition: number) => {
+    commitStateUpdate((prev) => {
+      const sorted = [...(prev.categories || CATEGORIES)].sort(byOrder);
+      const from = sorted.findIndex((c) => c.id === categoryId);
+      if (from === -1) return prev;
+      const to = Math.max(0, Math.min(sorted.length - 1, targetPosition));
+      if (from === to) return prev;
+      const [moving] = sorted.splice(from, 1);
+      sorted.splice(to, 0, moving);
+      return {
+        ...prev,
+        categories: sorted.map((c, index) => ({ ...c, order: index + 1 })),
+      };
+    });
+  };
+
   const handleUpdateWeeklyDish = (updatedDish: WeeklyDish) => {
     commitStateUpdate((prev) => ({
       ...prev,
@@ -568,6 +589,7 @@ export function App() {
           onUpdateCategory={handleUpdateCategory}
           onDeleteCategory={handleDeleteCategory}
           onReorderItem={handleReorderItem}
+          onReorderCategory={handleReorderCategory}
           onUpdateWeeklyDish={handleUpdateWeeklyDish}
           settings={storeSettings}
           onUpdateSettings={handleUpdateSettings}

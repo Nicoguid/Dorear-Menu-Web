@@ -57,6 +57,8 @@ interface AdminPanelProps {
   onDeleteCategory?: (categoryId: string, moveItemsTo?: string) => void;
   /** Mueve un plato a otra posición (0 = primero) dentro de su categoría. */
   onReorderItem?: (itemId: string, targetPosition: number) => void;
+  /** Mueve una categoría a otra posición (0 = primera) entre todas las categorías de la carta. */
+  onReorderCategory?: (categoryId: string, targetPosition: number) => void;
   onUpdateWeeklyDish: (updatedDish: WeeklyDish) => void;
   settings: StoreSettings;
   onUpdateSettings: (newSettings: StoreSettings) => void;
@@ -81,6 +83,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onUpdateCategory,
   onDeleteCategory,
   onReorderItem,
+  onReorderCategory,
   onUpdateWeeklyDish,
   settings,
   onUpdateSettings,
@@ -111,6 +114,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [editingWeeklyDish, setEditingWeeklyDish] = useState<WeeklyDish | null>(null);
   const [isWeeklyOpen, setIsWeeklyOpen] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
+  const [isReorderingCategories, setIsReorderingCategories] = useState(false);
   const [editingCategory, setEditingCategory] = useState<MenuCategory | null>(null);
   const categoryScroller = useDragScroll<HTMLDivElement>();
   const [deletingCategory, setDeletingCategory] = useState<MenuCategory | null>(null);
@@ -435,6 +439,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 <FolderPlus size={14} className="text-gold" />
                 <span>Nueva categoría</span>
               </button>
+              {onReorderCategory && categories.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setIsReorderingCategories((v) => !v)}
+                  aria-pressed={isReorderingCategories}
+                  className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all shadow-2xs ${
+                    isReorderingCategories
+                      ? 'bg-ink text-cream border-ink'
+                      : 'border-line text-ink hover:border-gold'
+                  }`}
+                  title="Cambiar el orden en que aparecen las categorías en la carta"
+                >
+                  <ArrowUpDown size={14} />
+                  <span>{isReorderingCategories ? 'Listo' : 'Ordenar categorías'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setIsCreatingItem(true)}
@@ -454,6 +474,56 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               </button>
             </div>
           </div>
+
+          {isReorderingCategories && onReorderCategory && (
+            <div className="mb-3 p-3 rounded-xl border border-line bg-cream/70">
+              <p className="text-xs text-muted mb-2.5 text-center">
+                Usá las flechas o elegí el número de posición. El orden se ve al instante en la carta.
+              </p>
+              <div className="space-y-2">
+                {categories.map((c, index) => (
+                  <div
+                    key={c.id}
+                    className="bg-paper rounded-xl border border-line p-2.5 flex items-center gap-2.5 shadow-2xs"
+                  >
+                    <select
+                      value={index}
+                      onChange={(e) => onReorderCategory(c.id, parseInt(e.target.value, 10))}
+                      aria-label={`Posición de la categoría ${c.name.es}`}
+                      className="w-14 min-h-[40px] bg-cream border border-line rounded-lg px-1.5 text-sm font-semibold text-ink text-center focus:border-wine focus:outline-none"
+                    >
+                      {categories.map((_, pos) => (
+                        <option key={pos} value={pos}>
+                          {pos + 1}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="flex-1 min-w-0 font-serif text-lg text-ink leading-tight truncate">
+                      {c.name.es}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onReorderCategory(c.id, index - 1)}
+                      disabled={index === 0}
+                      className="w-10 h-10 rounded-lg border border-line text-ink hover:border-gold disabled:opacity-30 inline-flex items-center justify-center"
+                      aria-label={`Subir la categoría ${c.name.es}`}
+                    >
+                      <ChevronUp size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onReorderCategory(c.id, index + 1)}
+                      disabled={index === categories.length - 1}
+                      className="w-10 h-10 rounded-lg border border-line text-ink hover:border-gold disabled:opacity-30 inline-flex items-center justify-center"
+                      aria-label={`Bajar la categoría ${c.name.es}`}
+                    >
+                      <ChevronDown size={18} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <p className="text-[11px] text-muted mb-1.5">Deslizá para ver todas las categorías.</p>
           <div className="relative -mx-4">
