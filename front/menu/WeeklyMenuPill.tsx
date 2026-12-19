@@ -30,6 +30,7 @@ const T = {
     en: 'Executive lunch menu',
     pt: 'Menu executivo do almoço',
   },
+  dayMenu: { es: 'Menú del día', en: 'Menu of the day', pt: 'Menu do dia' },
   today: { es: 'Hoy', en: 'Today', pt: 'Hoje' },
   weekend: {
     es: 'Plato sugerido del finde',
@@ -86,6 +87,8 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
 
   const todayCal = useCalendar ? (todayDish as CalendarDish) : null;
   const hasPrice = (d: WeeklyDish | CalendarDish) => d.priceDineIn > 0;
+  const todayIsDayMenu = Boolean(todayCal?.isDayMenu);
+  const sheetHasPrices = list.some(hasPrice);
   const lead = isWeekend
     ? T.weekend[currentLang]
     : `${T.today[currentLang]}, ${
@@ -121,7 +124,7 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
         <span className="weekly-card-head flex items-start justify-between gap-3 px-3.5 pt-2 pb-1.5">
           <span className="min-w-0">
             <span className="block font-serif italic text-[1.05rem] leading-tight text-wine">
-              {T.titleCap[currentLang]}
+              {(todayIsDayMenu ? T.dayMenu : T.titleCap)[currentLang]}
             </span>
             <span className="block font-serif italic text-[0.85rem] leading-tight text-gold-dark">
               {T.chef[currentLang]}
@@ -179,7 +182,7 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
                 {T.title[currentLang]}
               </h2>
               <p className="text-sm text-muted mt-1">
-                {(useCalendar ? T.daysCalendar : T.days)[currentLang]} · {T.includes[currentLang]}
+                {(useCalendar ? T.daysCalendar : T.days)[currentLang]}{sheetHasPrices ? ` · ${T.includes[currentLang]}` : ''}
               </p>
               <p className="font-serif italic text-base text-gold-dark mt-0.5">
                 {T.chef[currentLang]}
@@ -238,6 +241,11 @@ export const WeeklyMenuPill: React.FC<WeeklyMenuPillProps> = ({
                       </span>
                     )}
                   </span>
+                  {cal?.isDayMenu && (
+                    <span className="shrink-0 pt-4 text-sm font-medium text-gold-dark">
+                      {T.dayMenu[currentLang]}
+                    </span>
+                  )}
                   {orderable && (
                     <span className="text-right shrink-0 pt-4">
                       <span className="block text-base font-semibold text-wine tabular">

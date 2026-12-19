@@ -63,6 +63,8 @@ export interface CalendarDish extends WeeklyDish {
   weekdayName: LocalizedString;
   status: CalendarStatus;
   note?: LocalizedString;
+  /** Sábado y domingo: "menú del día", sin precio ni bebida ni café. */
+  isDayMenu: boolean;
 }
 
 export interface StoreSettings {

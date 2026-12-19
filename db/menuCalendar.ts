@@ -109,7 +109,8 @@ export function buildCalendarWeek(
     const dow = date.getUTCDay();
     const wd = WEEKDAYS[dow];
     const n = date.getUTCDate();
-    const noPrice = entry.status === 'closed' || entry.status === 'tbc';
+    const isDayMenu = dow === 0 || dow === 6;
+    const noPrice = isDayMenu || entry.status === 'closed' || entry.status === 'tbc';
     week.push({
       isoDate: entry.date,
       dayNumber: dow === 0 ? 7 : dow,
@@ -119,6 +120,7 @@ export function buildCalendarWeek(
       description: entry.description ?? { es: '', en: '', pt: '' },
       note: entry.note,
       status: entry.status,
+      isDayMenu,
       imageUrl: '',
       priceDineIn: noPrice ? 0 : prices.priceDineIn,
       priceTakeAway: noPrice ? 0 : prices.priceTakeAway,
